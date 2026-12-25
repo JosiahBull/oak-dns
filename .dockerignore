@@ -1,3 +1,5 @@
+# Keep private DNS records and other local files out of the build context.
 *
+
 !Dockerfile
 !run.sh
