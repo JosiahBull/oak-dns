@@ -1,14 +1,19 @@
 name: Test and publish
+
 on:
   push:
     branches: [main]
   pull_request:
+
 permissions:
   contents: read
   packages: write
+
+# Let in-progress pushes finish before the next run updates latest.
 concurrency:
   group: image-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -16,10 +21,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - name: Build and test
         run: |
-          docker build --pull --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t test-image .
+          docker build --pull \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t test-image .
+
           sh test.sh
+
+      # Pull requests stop after testing. Main publishes the same image under both tags.
       - name: Publish the tested revision and update latest
         if: github.event_name == 'push'
         env:
@@ -27,7 +39,9 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
           docker tag test-image "$image:$GITHUB_SHA"
           docker push "$image:$GITHUB_SHA"
+
           docker tag test-image "$image:latest"
           docker push "$image:latest"
