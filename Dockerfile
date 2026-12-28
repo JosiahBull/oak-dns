@@ -1,4 +1,4 @@
-FROM alpine:3.23
+FROM alpine:3.25
 
 # Let dnsmasq bind port 53 as a non-root user. The health check uses dig.
 RUN apk add --no-cache dnsmasq bind-tools libcap-utils \
